@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suomen lintubongaus</title>
+
+<style>
+body { margin:0; font-family:Arial; background:#edf2f7;}
+header { background:#2b6cb0; color:white; padding:15px; text-align:center;}
+.stats { text-align:center; padding:10px; font-weight:bold;}
+input { width:90%; margin:10px auto; display:block; padding:10px; border-radius:8px;}
+.bird { background:white; margin:10px; padding:10px; border-radius:12px;}
+img { width:100%; border-radius:8px;}
+button { width:100%; padding:10px; border:none; border-radius:8px;}
+.seen { background:#38a169; color:white;}
+</style>
+
+</head>
+
+<body>
+
+<header>🐦 Suomen lintubongaus</header>
+<div class="stats" id="stats">Ladataan lintuja...</div>
+<input placeholder="Hae lintua..." onkeyup="search()" id="search">
+<div id="list"></div>
+
+<script>
+
+const birdNames = [
+"Alli","Haapana","Haarapääsky","Harakka","Hippiäinen","Joutsen","Kanahaukka",
+"Keltasirkku","Kottarainen","Käpytikka","Laulujoutsen","Lehtokurppa",
+"Lokki","Metso","Merikotka","Mustarastas","Närhi","Peippo","Peltopyy",
+"Punarinta","Rantasipi","Riekko","Räkättirastas","Sinitiainen","Telkkä",
+"Tilhi","Töyhtötiainen","Varis","Västäräkki","Viherpeippo","Kuikka",
+"Kalalokki","Tavi","Sinisorsa","Isokoskelo","Pikkuvarpunen","Varpunen",
+"Korppi","Naakka","Fasaani","Teeri","Pyy","Hömötiainen","Kuusitiainen",
+"Pajulintu","Sirittäjä","Tiltaltti","Punatulkku","Urpiainen","Käpylintu",
+"Kiuru","Pensastasku","Mustapääkerttu","Leppälintu","Satakieli"
+];
+
+let birds = [];
+
+async function fetchBird(name){
+  try{
+    let res = await fetch(`https://fi.wikipedia.org/api/rest_v1/page/summary/${name}`);
+    let data = await res.json();
+
+    return {
+      name: name,
+      image: data.thumbnail ? data.thumbnail.source :
+        "https://upload.wikimedia.org/wikipedia/commons/0/0f/Fringilla_coelebs.jpg",
+      info: data.extract || "Lintulaji",
+      seen:false
+    };
+  } catch {
+    return {
+      name:name,
+      image:"https://upload.wikimedia.org/wikipedia/commons/0/0f/Fringilla_coelebs.jpg",
+      info:"Lintulaji",
+      seen:false
+    };
+  }
+}
+
+async function loadBirds(){
+  let saved = JSON.parse(localStorage.getItem("seen"))||{};
+  
+  for (let name of birdNames){
+    let b = await fetchBird(name);
+    b.seen = saved[b.name] || false;
+    birds.push(b);
+  }
+
+  birds.sort((a,b)=>a.name.localeCompare(b.name));
+  render(birds);
+}
+
+function save(){
+  let s={};
+  birds.forEach(b=>s[b.name]=b.seen);
+  localStorage.setItem("seen", JSON.stringify(s));
+}
+
+function render(list){
+  let div=document.getElementById("list");
+  div.innerHTML="";
+
+  list.forEach((b,i)=>{
+    div.innerHTML+=`
+      <div class="bird">
+        <h3>${b.name}</h3>
+        <img src="${b.image}">
+        <p>${b.info}</p>
+        <button class="${b.seen?'seen':''}" onclick="toggle(${i})">
+          ${b.seen?'✔️ Havaittu':'Merkitse havaituksi'}
+        </button>
+      </div>
+    `;
+  });
+
+  document.getElementById("stats").innerText =
+    "Havaittu: " + birds.filter(b=>b.seen).length + " / " + birds.length;
+}
+
+function toggle(i){
+  birds[i].seen=!birds[i].seen;
+  save();
+  render(birds);
+}
+
+function search(){
+  let v=document.getElementById("search").value.toLowerCase();
+  render(birds.filter(b=>b.name.toLowerCase().includes(v)));
+}
+
+loadBirds();
+
+</script>
+
+</body>
+</html>
